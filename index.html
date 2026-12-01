@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#12151e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Grace Time Tracker">
+  <meta name="application-name" content="Grace Time Tracker">
+  <title>Grace Time Tracker</title>
+
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- SheetJS, PDF.js & Tesseract for Excel/CSV/PDF/OCR Parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div id="app" class="app-container">
+
+    <!-- ================= 1. HOME SCREEN (PURE MINIMALIST WELCOME) ================= -->
+    <main id="viewHome" class="view-panel active">
+      <div class="minimal-welcome-container">
+
+        <div class="greeting-section">
+          <p class="text-hi">Hi</p>
+          <h1 class="text-name" id="displayUserName">Swaroop,</h1>
+        </div>
+
+        <!-- STATE A: When 300 minutes grace pool is exhausted (00:00 remains) -->
+        <div id="heroExhaustedState" class="hero-exhausted-box" style="display: none;">
+          <h2 class="text-exhausted-title">Limit Reached,</h2>
+          <p class="text-exhausted-msg">Grace time exhausted (300 mins used). No late or early punching allowed until next cycle (16th).</p>
+          <p class="text-see-you" id="exhaustedCycleInfo">Active cycle: 16 Nov – 15 Dec</p>
+          <div class="footer-target-section footer-exhausted">
+            <p class="text-target-desc" id="valExhaustedUsedSummary">300m 00s used of 300m</p>
+            <button id="btnExhaustedAdd" class="btn-home-add" title="Log Attendance" aria-label="Log Attendance">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- STATE B: Active Grace Time Balance Countdown -->
+        <div id="heroCountdownState" class="hero-countdown-box">
+          <div class="need-section">
+            <p class="text-you-need">You have</p>
+
+            <div class="time-digits-row">
+              <!-- Hours (Orange) -->
+              <div class="digit-box box-orange">
+                <span class="digit-val" id="valHours">5</span>
+                <span class="unit-letter">h</span>
+              </div>
+
+              <!-- Minutes (Cyan) -->
+              <div class="digit-box box-cyan">
+                <span class="digit-val" id="valMinutes">00</span>
+                <span class="unit-letter">m</span>
+              </div>
+
+              <!-- Seconds (White) -->
+              <div class="digit-box box-white">
+                <span class="digit-val" id="valSeconds">00</span>
+                <span class="unit-letter">s</span>
+              </div>
+            </div>
+
+            <p class="text-total-minutes" id="valTotalMinutes">(~300 Minutes left)</p>
+            <p class="text-used-summary" id="valUsedSummary">0m 00s used of 300m</p>
+          </div>
+
+          <div class="days-section">
+            <p class="text-in">In</p>
+            <div class="days-number-row">
+              <span class="text-days-val" id="valDaysRemaining">0</span>
+              <span class="text-days-word" id="valDaysWord">Days</span>
+            </div>
+          </div>
+
+          <div class="footer-target-section">
+            <p class="text-target-desc" id="valTargetDesc">Grace allowance for active cycle.</p>
+            <button id="btnSparkleAction" class="btn-home-add" title="Log Attendance" aria-label="Log Attendance">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ================= 2. ATTENDANCE LOG VIEW (TABULAR LAYOUT) ================= -->
+    <section id="viewLog" class="view-panel">
+      <div class="panel-inner">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Attendance Log</h2>
+            <span class="panel-cycle-sub" id="logCycleLabel"></span>
+          </div>
+          <div class="panel-actions-group">
+            <button id="btnSparkImageUpload" class="btn-pill-action" title="Upload Attendance">Upload</button>
+            <button id="btnLogNewPunch" class="btn-pill-action" title="Add Attendance Entry">Add</button>
+          </div>
+        </div>
+        <input type="file" id="inputSparkFile" accept="image/*,.pdf,.xlsx,.xls,.csv" style="display: none;">
+
+        <!-- Clean Tabular Layout (Active 16th-15th Cycle Only) -->
+        <div class="table-container">
+          <table class="minimal-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Day</th>
+                <th>Punch In</th>
+                <th>Punch Out</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody">
+              <!-- Populated dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3. SETTINGS & HOLIDAYS VIEW ================= -->
+    <section id="viewSettings" class="view-panel">
+      <div class="panel-inner">
+        <div class="panel-header">
+          <h2 class="panel-title">Settings</h2>
+        </div>
+
+        <!-- Font Size Card -->
+        <div class="minimal-card">
+          <label class="setting-lbl">FONT SIZE</label>
+          <div class="font-size-pills-row" id="fontSizeSelector">
+            <button type="button" class="btn-size-pill" data-size="small">Small</button>
+            <button type="button" class="btn-size-pill active" data-size="default">Default</button>
+            <button type="button" class="btn-size-pill" data-size="large">Large</button>
+            <button type="button" class="btn-size-pill" data-size="xlarge">Extra Large</button>
+          </div>
+        </div>
+
+        <!-- Name Card -->
+        <div class="minimal-card">
+          <label class="setting-lbl">YOUR NAME</label>
+          <div class="input-inline-wrap">
+            <input type="text" id="inputSettingsName" class="minimal-input" placeholder="Enter your name">
+            <button id="btnSaveName" class="btn-pill-action">Update</button>
+          </div>
+        </div>
+
+        <!-- Session / Office Hours Card -->
+        <div class="minimal-card">
+          <div class="flex-between">
+            <label class="setting-lbl">OFFICE HOURS (FN / AN)</label>
+            <button id="btnSaveShiftTimes" class="btn-pill-action">Save</button>
+          </div>
+          <div class="session-hours-grid">
+            <div class="session-row">
+              <span class="session-row-lbl">FN</span>
+              <div class="time-field-wrap">
+                <span class="field-sub-lbl">Start:</span>
+                <input type="time" id="cfgFnStart" class="minimal-input-time" value="10:15:00" step="1">
+              </div>
+              <div class="time-field-wrap">
+                <span class="field-sub-lbl">End:</span>
+                <input type="time" id="cfgFnEnd" class="minimal-input-time" value="13:15:00" step="1">
+              </div>
+            </div>
+            <div class="session-row">
+              <span class="session-row-lbl">AN</span>
+              <div class="time-field-wrap">
+                <span class="field-sub-lbl">Start:</span>
+                <input type="time" id="cfgAnStart" class="minimal-input-time" value="14:00:00" step="1">
+              </div>
+              <div class="time-field-wrap">
+                <span class="field-sub-lbl">End:</span>
+                <input type="time" id="cfgAnEnd" class="minimal-input-time" value="17:15:00" step="1">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Government Holidays Card -->
+        <div class="minimal-card">
+          <div class="flex-between">
+            <label class="setting-lbl">GOVERNMENT HOLIDAYS</label>
+            <button id="btnOpenBulkHolidays" class="btn-link">Bulk Edit</button>
+          </div>
+          <div class="add-hol-row">
+            <input type="date" id="newHolidayDate" class="minimal-input-time">
+            <input type="text" id="newHolidayName" class="minimal-input" placeholder="Holiday Name">
+            <button id="btnAddHoliday" class="btn-pill-action">+ Add</button>
+          </div>
+          <div class="holidays-minimal-list" id="holidaysListContainer"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= MINIMAL BOTTOM NAVIGATION ================= -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="viewHome">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <button class="nav-btn" data-tab="viewLog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        <span>Log</span>
+      </button>
+
+      <button class="nav-btn" data-tab="viewSettings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <!-- ================= ONBOARDING MODAL (NAME ONLY) ================= -->
+    <div id="modalNameOnboarding" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-dialog">
+        <h3 class="onboarding-title">Welcome</h3>
+        <p class="onboarding-desc">What should we call you?</p>
+        <form id="formOnboarding">
+          <input type="text" id="onboardingInputName" class="minimal-input-large" placeholder="Enter your name" required autofocus>
+          <button type="submit" class="btn-primary-large">Get Started</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= PUNCH / LOG MODAL ================= -->
+    <div id="modalPunch" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-sheet">
+        <div class="drag-handle"></div>
+        <div class="modal-header-clean">
+          <h3 id="modalPunchTitle" class="modal-heading">Log Attendance</h3>
+          <button id="btnClosePunchModal" class="btn-close">&times;</button>
+        </div>
+
+        <form id="formPunch" novalidate>
+          <input type="hidden" id="entryRecordId">
+
+          <div id="modalTopRow" class="form-row-2col-top">
+            <div class="form-col col-date">
+              <label for="entryDate">Date</label>
+              <input type="date" id="entryDate" class="minimal-input" required>
+            </div>
+
+            <div class="form-col col-status">
+              <label for="entryStatus">Status</label>
+              <select id="entryStatus" class="minimal-select">
+                <option value="P">Present</option>
+                <option value="OD">OD</option>
+                <option value="CL">Leave</option>
+              </select>
+            </div>
+
+            <div id="colTimeSession" class="form-col col-time" style="display: none;">
+              <label for="entryDuration">Half</label>
+              <select id="entryDuration" class="minimal-select">
+                <option value="FULL" selected>Full</option>
+                <option value="FN">FN</option>
+                <option value="AN">AN</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="punchTimesBlock" class="form-row-2col">
+            <div class="form-col">
+              <label for="entryInTime">Punch In Time</label>
+              <input type="time" id="entryInTime" class="minimal-input" step="1">
+            </div>
+
+            <div class="form-col">
+              <label for="entryOutTime">Punch Out Time</label>
+              <input type="time" id="entryOutTime" class="minimal-input" step="1">
+            </div>
+          </div>
+
+          <div class="calc-preview-center">
+            <span>Grace Used: <strong id="previewGrace" class="extra-neutral">00:00</strong></span>
+            <span id="previewSessionHint" class="preview-hint-sub"></span>
+          </div>
+
+          <div class="modal-actions-row">
+            <button type="button" id="btnDeleteRecord" class="btn-del-record" style="display: none;">Delete</button>
+            <button type="submit" class="btn-save-record">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bulk Holidays Modal -->
+    <div id="modalBulkHolidays" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-sheet">
+        <div class="drag-handle"></div>
+        <div class="modal-header-clean">
+          <h3 class="modal-heading">Bulk Edit Holidays</h3>
+          <button id="btnCloseBulkHolidays" class="btn-close">&times;</button>
+        </div>
+        <textarea id="bulkHolidaysText" class="bulk-textarea" rows="8"></textarea>
+        <button id="btnSaveBulkHolidays" class="btn-save-record">Save All</button>
+      </div>
+    </div>
+
+    <!-- SPARK Import Preview Modal -->
+    <div id="modalSparkImport" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-sheet modal-sheet-large">
+        <div class="drag-handle"></div>
+        <div class="modal-header-clean">
+          <h3 class="modal-heading">Import from SPARK</h3>
+          <button id="btnCloseSparkImport" class="btn-close">&times;</button>
+        </div>
+
+        <!-- Two-Month Cycle Guidance Banner (shown 1st–15th) -->
+        <div id="sparkCycleBanner" class="spark-cycle-banner" style="display: none;">
+          <div class="spark-cycle-banner-title" id="sparkCycleBannerTitle"></div>
+          <div class="spark-cycle-banner-desc" id="sparkCycleBannerDesc"></div>
+          <div class="spark-cycle-month-pills" id="sparkCycleMonthPills"></div>
+        </div>
+
+        <!-- File Upload Dropzone / Quick Actions -->
+        <div class="spark-upload-zone" id="sparkDropZone">
+          <div class="spark-upload-text-group">
+            <span class="spark-upload-main-text">Upload SPARK Attendance</span>
+            <span class="spark-upload-sub-text">Official PDF, screenshot, Excel or CSV &middot; Ctrl+V to paste</span>
+          </div>
+          <div class="spark-upload-btns-row">
+            <button type="button" class="btn-spark-browse" id="btnBrowseSparkFile">Choose File</button>
+            <button type="button" class="btn-spark-paste-img" id="btnPasteSparkImage">Paste Image</button>
+            <button type="button" class="btn-spark-paste" id="btnTogglePasteArea">Paste Table Text</button>
+          </div>
+        </div>
+
+        <!-- Quick Paste Area (Collapsible) -->
+        <div id="sparkPasteBox" class="spark-paste-box" style="display: none;">
+          <textarea id="sparkPasteText" class="bulk-textarea" rows="4" placeholder="Paste SPARK table rows or CSV text here... (Ctrl+V)"></textarea>
+          <button type="button" id="btnParsePastedText" class="btn-spark-parse-text">Parse Pasted Data</button>
+        </div>
+
+        <!-- Status / Loading Indicator -->
+        <div id="sparkImportStatus" class="spark-status-box" style="display: none;">
+          <div class="spinner-inline"></div>
+          <span id="sparkStatusText">Extracting attendance timings...</span>
+        </div>
+
+        <!-- Extracted Records Table Preview -->
+        <div id="sparkPreviewContainer" style="display: none;">
+          <div class="spark-summary-bar">
+            <span id="sparkSummaryStats" class="spark-summary-stat-text">0 working days found</span>
+          </div>
+
+          <div class="spark-preview-table-wrap">
+            <table class="minimal-table spark-table">
+              <thead>
+                <tr>
+                  <th style="width: 28px;"><input type="checkbox" id="chkSelectAllSpark" checked></th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Punch In</th>
+                  <th>Punch Out</th>
+                  <th>Remarks</th>
+                </tr>
+              </thead>
+              <tbody id="sparkPreviewBody">
+                <!-- Populated dynamically by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="modal-actions-row">
+            <button type="button" id="btnCancelSparkImport" class="btn-del-record">Cancel</button>
+            <button type="button" id="btnConfirmSparkImport" class="btn-save-record">Confirm & Import</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="toast-bar" aria-live="polite"></div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
