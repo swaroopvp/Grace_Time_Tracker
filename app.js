@@ -1325,31 +1325,32 @@
         return `<span class="remark-tag remark-tag-leave">Leave</span>`;
       }
 
-      const prefixParts = [];
+      let badgePart = '';
       if (rec && (rec.status === 'OD_HALF' || (rec.status === 'OD' && (rec.duration === 'FN' || rec.duration === 'AN')))) {
         const half = rec.duration || (evalItem.presentSession === 'AN' ? 'FN' : 'AN');
-        prefixParts.push(`<span class="remark-tag remark-tag-od">OD ${half}</span>`);
+        badgePart = `<span class="remark-tag remark-tag-od">OD ${half}</span>`;
       } else if (rec && (rec.status === 'CL_HALF' || (rec.status === 'CL' && (rec.duration === 'FN' || rec.duration === 'AN')))) {
         const half = rec.duration || (evalItem.presentSession === 'AN' ? 'FN' : 'AN');
-        prefixParts.push(`<span class="remark-tag remark-tag-leave">Leave ${half}</span>`);
+        badgePart = `<span class="remark-tag remark-tag-leave">Leave ${half}</span>`;
       } else if (evalItem.autoDetectedHalf && (evalItem.tag === 'grace_used' || evalItem.tag === 'on_time')) {
         const leaveHalf = evalItem.presentSession === 'FN' ? 'AN' : 'FN';
-        prefixParts.push(`<span class="remark-tag remark-tag-leave">Leave ${leaveHalf}</span>`);
+        badgePart = `<span class="remark-tag remark-tag-leave">Leave ${leaveHalf}</span>`;
       }
 
+      let statusPart = '';
       if (evalItem.tag === 'single_punch') {
-        prefixParts.push(`<span class="remark-tag remark-tag-neutral">Single Punch</span>`);
+        statusPart = `<span class="remark-tag remark-tag-neutral">Single Punch</span>`;
       } else if (evalItem.tag === 'leave_over_60') {
-        prefixParts.push(`<span class="remark-tag remark-tag-danger">Leave (&gt;60m)</span>`);
+        statusPart = `<span class="remark-tag remark-tag-danger">Leave (&gt;60m)</span>`;
       } else if (evalItem.tag === 'leave_pool_exceeded') {
-        prefixParts.push(`<span class="remark-tag remark-tag-danger">Leave (Limit Exceeded)</span>`);
+        statusPart = `<span class="remark-tag remark-tag-danger">Leave (Limit Exceeded)</span>`;
       } else if (evalItem.tag === 'grace_used') {
-        prefixParts.push(`<span class="remark-grace-used">-${TimeEngine.secToMMSS(evalItem.deductedSec)}</span>`);
+        statusPart = `<span class="remark-grace-used">-${TimeEngine.secToMMSS(evalItem.deductedSec)}</span>`;
       } else if (evalItem.tag === 'on_time') {
-        prefixParts.push(`<span class="remark-on-time">00:00</span>`);
+        statusPart = `<span class="remark-on-time">00:00</span>`;
       }
 
-      return prefixParts.join(' ');
+      return [statusPart, badgePart].filter(Boolean).join(' ');
     }
 
     // ==========================================================================
