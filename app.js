@@ -257,6 +257,7 @@
         ((record.status === 'CL' || record.status === 'OD') && (record.duration === 'FN' || record.duration === 'AN'));
 
       let presentSession = 'FULL';
+      let autoDetectedHalf = false;
       if (isHalfStatus) {
         if (record.duration === 'AN') {
           // Half-Day AN Leave/OD -> Forenoon Present
@@ -266,6 +267,17 @@
           presentSession = 'AN';
         } else {
           presentSession = this.identifyPresentSession(record.inTime, record.outTime);
+        }
+      } else if (record.status === 'P') {
+        // Infer half-day session from punch timings when SPARK/manual marks status as Present
+        const anInThreshold = Math.max(fnStartSec + MAX_DAILY_GRACE_SECONDS + 1, fnEndSec - 2700);
+        const fnOutThreshold = Math.min(anEndSec - MAX_DAILY_GRACE_SECONDS - 1, anStartSec + 1800);
+        if (inSec >= anInThreshold) {
+          presentSession = 'AN'; // Afternoon Present (Half-Day FN Leave)
+          autoDetectedHalf = true;
+        } else if (outSec <= fnOutThreshold) {
+          presentSession = 'FN'; // Forenoon Present (Half-Day AN Leave)
+          autoDetectedHalf = true;
         }
       }
 
@@ -294,6 +306,7 @@
       return {
         kind: 'working',
         presentSession,
+        autoDetectedHalf,
         lateSec,
         earlySec,
         totalGraceSec,
@@ -1276,7 +1289,7 @@
       if (isExhausted) {
         if (this.heroCountdownState) this.heroCountdownState.style.display = 'none';
         if (this.heroExhaustedState) this.heroExhaustedState.style.display = 'block';
-        if (this.exhaustedCycleInfo) this.exhaustedCycleInfo.textContent = `Active cycle: ${cycleRangeText}`;
+        if (this.exhaustedCycleInfo) this.exhaustedCycleInfo.textContent = `Grace time period: ${cycleRangeText}`;
         if (this.valExhaustedUsedSummary) {
           this.valExhaustedUsedSummary.textContent = `${TimeEngine.secToHumanMinSec(usedSec)} used of 300m`;
         }
@@ -1296,7 +1309,7 @@
         this.valUsedSummary.textContent = `${TimeEngine.secToHumanMinSec(usedSec)} used of 300m`;
         this.valDaysRemaining.textContent = remainingWorkingDays;
         if (this.valDaysWord) this.valDaysWord.textContent = remainingWorkingDays === 1 ? 'Day' : 'Days';
-        this.valTargetDesc.textContent = `Cycle: ${cycleRangeText}`;
+        this.valTargetDesc.textContent = `Grace time period: ${cycleRangeText}`;
       }
     }
 
@@ -1319,6 +1332,9 @@
       } else if (rec && (rec.status === 'CL_HALF' || (rec.status === 'CL' && (rec.duration === 'FN' || rec.duration === 'AN')))) {
         const half = rec.duration || (evalItem.presentSession === 'AN' ? 'FN' : 'AN');
         prefixParts.push(`<span class="remark-tag remark-tag-leave">Leave ${half}</span>`);
+      } else if (evalItem.autoDetectedHalf && (evalItem.tag === 'grace_used' || evalItem.tag === 'on_time')) {
+        const leaveHalf = evalItem.presentSession === 'FN' ? 'AN' : 'FN';
+        prefixParts.push(`<span class="remark-tag remark-tag-leave">Leave ${leaveHalf}</span>`);
       }
 
       if (evalItem.tag === 'single_punch') {
