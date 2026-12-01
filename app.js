@@ -1346,8 +1346,6 @@
         statusPart = `<span class="remark-tag remark-tag-danger">Leave (Limit Exceeded)</span>`;
       } else if (evalItem.tag === 'grace_used') {
         statusPart = `<span class="remark-grace-used">-${TimeEngine.secToMMSS(evalItem.deductedSec)}</span>`;
-      } else if (evalItem.tag === 'on_time') {
-        statusPart = `<span class="remark-on-time">00:00</span>`;
       }
 
       return [statusPart, badgePart].filter(Boolean).join(' ');
@@ -1432,6 +1430,7 @@
 
         if (isHolidayOnly) {
           const displayName = holName || 'Public Holiday';
+          tr.classList.add('row-holiday');
           tr.style.cursor = 'default';
           tr.innerHTML = `
             <td class="cell-date">${dateFormatted}</td>
@@ -2136,7 +2135,7 @@
           else if (row.status === 'CL_HALF') statusBadge = `<span class="remark-tag remark-tag-leave">Leave ${row.duration}</span>`;
 
           const evalItem = previewEval.resultsMap.get(row.date);
-          const remarksHtml = this.formatRemarkBadge(evalItem, row) || '----';
+          const remarksHtml = this.formatRemarkBadge(evalItem, row);
 
           tr.innerHTML = `
             <td><input type="checkbox" data-idx="${idx}" ${row.selected ? 'checked' : ''}></td>

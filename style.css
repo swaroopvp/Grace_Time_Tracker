@@ -441,6 +441,14 @@ html, body {
   color: #6b7c96 !important;
 }
 
+.minimal-table tbody tr.row-holiday {
+  background: rgba(248, 113, 113, 0.045);
+}
+
+.minimal-table tbody tr.row-holiday:hover {
+  background: rgba(248, 113, 113, 0.06);
+}
+
 .cell-holiday-centered {
   text-align: center !important;
   color: var(--color-red) !important;
