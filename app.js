@@ -392,7 +392,15 @@
 
         const cycle = TimeEngine.getActiveCycle();
         if (Array.isArray(parsed.records)) {
-          parsed.records = parsed.records.filter((r) => r && r.date && TimeEngine.isDateInCycle(r.date, cycle));
+          const seenDates = new Set();
+          parsed.records = parsed.records
+            .filter((r) => r && r.date && TimeEngine.isDateInCycle(r.date, cycle))
+            .map((r) => ({ ...r, id: `rec-${r.date.replace(/-/g, '')}` }))
+            .filter((r) => {
+              if (seenDates.has(r.date)) return false;
+              seenDates.add(r.date);
+              return true;
+            });
         } else {
           parsed.records = [];
         }
@@ -1001,13 +1009,17 @@
       });
 
       this.btnDeleteRecord.addEventListener('click', () => {
-        const dateToDelete = this.entryDate.value;
+        const targetRec = this.editingRecordId
+          ? this.data.records.find((r) => r.id === this.editingRecordId)
+          : null;
+        const dateToDelete = targetRec ? targetRec.date : this.entryDate.value;
         if (!dateToDelete) return;
         if (confirm(`Delete attendance entry for ${dateToDelete}?`)) {
           if (this.editingRecordId) {
-            this.data.records = this.data.records.filter((r) => r.id !== this.editingRecordId);
+            this.data.records = this.data.records.filter((r) => r.id !== this.editingRecordId && r.date !== dateToDelete);
+          } else {
+            this.data.records = this.data.records.filter((r) => r.date !== dateToDelete);
           }
-          this.data.records = this.data.records.filter((r) => r.date !== dateToDelete);
           this.data.holidays = this.data.holidays.filter((h) => h.date !== dateToDelete);
 
           if (!this.data.excludedDates) this.data.excludedDates = [];
@@ -1589,9 +1601,11 @@
       }
       this.entryDate.value = dateStr;
 
-      const rec = recordId
-        ? this.data.records.find((r) => r.id === recordId)
-        : this.data.records.find((r) => r.date === dateStr);
+      const rec = (recordId || fromTableRow)
+        ? (recordId
+          ? this.data.records.find((r) => r.id === recordId)
+          : this.data.records.find((r) => r.date === dateStr))
+        : null;
 
       const sessions = this.data.sessions || DEFAULT_SESSIONS;
 
@@ -1844,6 +1858,7 @@
 
       const rec = this.editingRecordId ? this.data.records.find((r) => r.id === this.editingRecordId) : null;
       if (rec) {
+        rec.id = `rec-${date.replace(/-/g, '')}`;
         rec.date = date;
         rec.status = effectiveStatus;
         rec.duration = duration;
@@ -2282,6 +2297,9 @@
           inTime: r.inTime,
           outTime: r.outTime
         });
+        if (this.data.excludedDates) {
+          this.data.excludedDates = this.data.excludedDates.filter((d) => d !== r.date);
+        }
         importedCount++;
       });
 
