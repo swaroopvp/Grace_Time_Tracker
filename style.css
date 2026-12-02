@@ -442,16 +442,25 @@ html, body {
 }
 
 .minimal-table tbody tr.row-holiday {
-  background: rgba(248, 113, 113, 0.045);
+  background: rgba(56, 189, 248, 0.11);
 }
 
 .minimal-table tbody tr.row-holiday:hover {
-  background: rgba(248, 113, 113, 0.06);
+  background: rgba(56, 189, 248, 0.15);
+}
+
+.minimal-table tbody tr.row-leave-penalty {
+  background: rgba(245, 158, 11, 0.13);
+  box-shadow: inset 3px 0 0 var(--color-amber);
+}
+
+.minimal-table tbody tr.row-leave-penalty:hover {
+  background: rgba(245, 158, 11, 0.18);
 }
 
 .cell-holiday-centered {
   text-align: center !important;
-  color: var(--color-red) !important;
+  color: #7dd3fc !important;
   font-weight: 600;
   font-size: calc(11.5px * var(--ui-font-scale));
   letter-spacing: 0.3px;
@@ -489,6 +498,11 @@ html, body {
 .remark-tag-od {
   background: rgba(56, 189, 248, 0.15);
   color: var(--color-cyan);
+}
+
+.remark-tag-coff {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
 }
 
 .remark-tag-leave {

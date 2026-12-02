@@ -192,10 +192,11 @@
 
       const isFullOD = record.status === 'OD' && record.duration !== 'FN' && record.duration !== 'AN';
       const isFullLeave = record.status === 'CL' && record.duration !== 'FN' && record.duration !== 'AN';
+      const isCoff = record.status === 'COFF';
 
-      if (isFullOD || isFullLeave) {
+      if (isFullOD || isFullLeave || isCoff) {
         return {
-          kind: isFullOD ? 'od_full' : 'leave_full',
+          kind: isCoff ? 'coff_full' : (isFullOD ? 'od_full' : 'leave_full'),
           presentSession: null,
           lateSec: 0,
           earlySec: 0,
@@ -209,6 +210,9 @@
       const hasOut = Boolean(record.outTime && record.outTime !== '--');
 
       if (!hasIn && !hasOut) {
+        if (record.status === 'A') {
+          return { kind: 'absent_full', presentSession: null, lateSec: 0, earlySec: 0, totalGraceSec: 0, exceededDaily: false, isSinglePunch: false };
+        }
         if (record.status === 'OD_HALF' || record.status === 'OD') {
           return { kind: 'od_full', presentSession: null, lateSec: 0, earlySec: 0, totalGraceSec: 0, exceededDaily: false, isSinglePunch: false };
         }
@@ -218,7 +222,7 @@
         return { kind: 'no_punch', presentSession: null, lateSec: 0, earlySec: 0, totalGraceSec: 0, exceededDaily: false, isSinglePunch: false };
       }
 
-      // Single-punch day: exclude from grace deduction
+      // Single-punch day (including Absent 'A' with 1 punch): exclude from grace deduction
       if (hasIn !== hasOut) {
         return {
           kind: 'single_punch',
@@ -228,6 +232,18 @@
           totalGraceSec: 0,
           exceededDaily: false,
           isSinglePunch: true
+        };
+      }
+
+      if (record.status === 'A') {
+        return {
+          kind: 'absent_full',
+          presentSession: null,
+          lateSec: 0,
+          earlySec: 0,
+          totalGraceSec: 0,
+          exceededDaily: false,
+          isSinglePunch: false
         };
       }
 
@@ -481,13 +497,19 @@
     },
 
     classifyRowStatus(rawHint, inTime, outTime) {
-      const hint = String(rawHint || '');
+      const hint = String(rawHint || '').trim();
+      const strippedHint = hint.replace(/\s+\d{1,2}[:.;-]\d{2}(?:[:.;-]\d{2})?\s*$/, '').trim();
+      const endTokenMatch = strippedHint.match(/(?:^|\s)(PH|OD|COFF|CL|EL|SL|HPL|HD|L|H|A|P)\s*$/i);
+      const endCode = endTokenMatch ? endTokenMatch[1].toUpperCase() : '';
+
       let status = 'P';
       let duration = 'FULL';
 
-      if (/\b(PH|Public\s*Holiday|Holiday)\b/i.test(hint)) {
+      if (endCode === 'PH' || /\b(PH|Public\s*Holiday|Holiday)\b/i.test(hint)) {
         status = 'PH';
-      } else if (/\bOD\b/i.test(hint)) {
+      } else if (endCode === 'COFF' || /\b(COFF|Comp[- ]?Off)\b/i.test(hint)) {
+        status = 'COFF';
+      } else if (endCode === 'OD' || /\bOD\b/i.test(hint)) {
         if (/\b(FN|Forenoon)\b/i.test(hint)) {
           status = 'OD_HALF';
           duration = 'FN';
@@ -500,7 +522,21 @@
         } else {
           status = 'OD';
         }
-      } else if (/\b(CL|EL|SL|HPL|Leave|HD)\b/i.test(hint)) {
+      } else if (endCode === 'H' || endCode === 'HD' || /\bHD\b/i.test(hint)) {
+        if (/\b(FN|Forenoon)\b/i.test(hint)) {
+          status = 'CL_HALF';
+          duration = 'FN';
+        } else if (/\b(AN|Afternoon)\b/i.test(hint)) {
+          status = 'CL_HALF';
+          duration = 'AN';
+        } else if (inTime && outTime) {
+          status = 'CL_HALF';
+          duration = TimeEngine.identifyPresentSession(inTime, outTime) === 'AN' ? 'FN' : 'AN';
+        } else {
+          status = 'CL_HALF';
+          duration = 'AN';
+        }
+      } else if (endCode === 'L' || ['CL', 'EL', 'SL', 'HPL'].includes(endCode) || /\b(CL|EL|SL|HPL|Leave)\b/i.test(hint)) {
         if (/\b(FN|Forenoon)\b/i.test(hint)) {
           status = 'CL_HALF';
           duration = 'FN';
@@ -513,6 +549,8 @@
         } else {
           status = 'CL';
         }
+      } else if (endCode === 'A' || /\bAbsent\b/i.test(hint)) {
+        status = 'A';
       }
 
       return { status, duration };
@@ -938,10 +976,14 @@
         const status = this.entryStatus.value;
         const duration = this.entryDuration.value;
 
-        if (status === 'P') {
+        if (status === 'P' || status === 'A') {
           this.colTimeSession.style.display = 'none';
           this.modalTopRow.className = 'form-row-2col-top';
           this.punchTimesBlock.style.display = 'grid';
+        } else if (status === 'COFF') {
+          this.colTimeSession.style.display = 'none';
+          this.modalTopRow.className = 'form-row-2col-top';
+          this.punchTimesBlock.style.display = 'none';
         } else {
           this.colTimeSession.style.display = 'flex';
           this.modalTopRow.className = 'form-row-3col';
@@ -1321,8 +1363,14 @@
       if (evalItem.tag === 'od_full') {
         return `<span class="remark-tag remark-tag-od">OD</span>`;
       }
+      if (evalItem.tag === 'coff_full') {
+        return `<span class="remark-tag remark-tag-coff">COFF</span>`;
+      }
       if (evalItem.tag === 'leave_full') {
         return `<span class="remark-tag remark-tag-leave">Leave</span>`;
+      }
+      if (evalItem.tag === 'absent_full') {
+        return `<span class="remark-tag remark-tag-neutral">Absent</span>`;
       }
 
       let badgePart = '';
@@ -1438,10 +1486,15 @@
             <td colspan="3" class="cell-holiday-centered">${displayName}</td>
           `;
         } else {
-          const inDisplay = (rec && rec.inTime) ? rec.inTime : (rec && ['OD', 'CL'].includes(rec.status) ? '--' : '--:--:--');
-          const outDisplay = (rec && rec.outTime) ? rec.outTime : (rec && ['OD', 'CL'].includes(rec.status) ? '--' : '--:--:--');
+          const isNoPunchStatus = rec && ['OD', 'CL', 'COFF', 'A'].includes(rec.status);
+          const inDisplay = (rec && rec.inTime) ? rec.inTime : (isNoPunchStatus ? '--' : '--:--:--');
+          const outDisplay = (rec && rec.outTime) ? rec.outTime : (isNoPunchStatus ? '--' : '--:--:--');
           const evalItem = evaluation.resultsMap.get(dateStr);
           const remarksHtml = this.formatRemarkBadge(evalItem, rec);
+
+          if (evalItem && (evalItem.tag === 'leave_over_60' || evalItem.tag === 'leave_pool_exceeded')) {
+            tr.classList.add('row-leave-penalty');
+          }
 
           tr.innerHTML = `
             <td class="cell-date">${dateFormatted}</td>
@@ -1480,7 +1533,7 @@
       this.applyFontSize(size);
       const labelMap = {
         small: 'Small',
-        default: 'Default',
+        default: 'Medium',
         large: 'Large',
         xlarge: 'Extra Large'
       };
@@ -1559,6 +1612,12 @@
         } else if (rec.status === 'CL') {
           this.entryStatus.value = 'CL';
           this.entryDuration.value = (rec.duration === 'FN' || rec.duration === 'AN') ? rec.duration : 'FULL';
+        } else if (rec.status === 'COFF') {
+          this.entryStatus.value = 'COFF';
+          this.entryDuration.value = 'FULL';
+        } else if (rec.status === 'A') {
+          this.entryStatus.value = 'A';
+          this.entryDuration.value = 'FULL';
         } else {
           this.entryStatus.value = 'P';
           this.entryDuration.value = 'FULL';
@@ -1585,10 +1644,14 @@
         this.btnDeleteRecord.style.display = 'none';
       }
 
-      if (this.entryStatus.value === 'P') {
+      if (this.entryStatus.value === 'P' || this.entryStatus.value === 'A') {
         this.colTimeSession.style.display = 'none';
         this.modalTopRow.className = 'form-row-2col-top';
         this.punchTimesBlock.style.display = 'grid';
+      } else if (this.entryStatus.value === 'COFF') {
+        this.colTimeSession.style.display = 'none';
+        this.modalTopRow.className = 'form-row-2col-top';
+        this.punchTimesBlock.style.display = 'none';
       } else {
         this.colTimeSession.style.display = 'flex';
         this.modalTopRow.className = 'form-row-3col';
@@ -1622,7 +1685,7 @@
 
       const inTime = this.entryInTime.value;
       const outTime = this.entryOutTime.value;
-      const isFull = (effectiveStatus === 'OD' || effectiveStatus === 'CL');
+      const isFull = ['OD', 'CL', 'COFF'].includes(effectiveStatus);
       const sessions = this.data.sessions || DEFAULT_SESSIONS;
 
       if (!isFull && inTime && outTime) {
@@ -1662,10 +1725,18 @@
         this.previewGrace.textContent = '00:00';
         this.previewGrace.className = 'extra-neutral';
         this.previewSessionHint.textContent = 'Full Day OD (0 grace deducted)';
+      } else if (res.tag === 'coff_full') {
+        this.previewGrace.textContent = '00:00';
+        this.previewGrace.className = 'extra-neutral';
+        this.previewSessionHint.textContent = 'Compensatory Off availed (0 grace deducted)';
       } else if (res.tag === 'leave_full') {
         this.previewGrace.textContent = '00:00';
         this.previewGrace.className = 'extra-neutral';
         this.previewSessionHint.textContent = 'Full Day Leave (0 grace deducted)';
+      } else if (res.tag === 'absent_full') {
+        this.previewGrace.textContent = '00:00';
+        this.previewGrace.className = 'extra-neutral';
+        this.previewSessionHint.textContent = 'Absent (0 grace deducted)';
       } else if (res.tag === 'single_punch') {
         this.previewGrace.textContent = '00:00';
         this.previewGrace.className = 'extra-neutral';
@@ -1743,16 +1814,20 @@
         effectiveStatus = (duration === 'FN' || duration === 'AN') ? 'OD_HALF' : 'OD';
       } else if (status === 'CL') {
         effectiveStatus = (duration === 'FN' || duration === 'AN') ? 'CL_HALF' : 'CL';
+      } else if (status === 'COFF') {
+        effectiveStatus = 'COFF';
+      } else if (status === 'A') {
+        effectiveStatus = 'A';
       } else {
         effectiveStatus = 'P';
       }
 
-      const isFullODorLeave = (effectiveStatus === 'OD' || effectiveStatus === 'CL');
+      const isFullODorLeave = ['OD', 'CL', 'COFF'].includes(effectiveStatus);
       const padSec = (v) => (v && v.split(':').length === 2 ? `${v}:00` : v);
       const normIn = isFullODorLeave ? '' : padSec(inTime);
       const normOut = isFullODorLeave ? '' : padSec(outTime);
 
-      if (!isFullODorLeave) {
+      if (!isFullODorLeave && effectiveStatus !== 'A') {
         if (!normIn && !normOut) {
           this.showToast('Please enter at least Punch In or Punch Out time');
           return;
@@ -2125,14 +2200,17 @@
             <td><span class="badge-excluded-tag">Punches Excluded</span></td>
           `;
         } else {
-          const inDisp = row.inTime ? row.inTime : (['OD', 'CL'].includes(row.status) ? '--' : '--:--:--');
-          const outDisp = row.outTime ? row.outTime : (['OD', 'CL'].includes(row.status) ? '--' : '--:--:--');
+          const isNoPunchStatus = ['OD', 'CL', 'COFF', 'A'].includes(row.status);
+          const inDisp = row.inTime ? row.inTime : (isNoPunchStatus ? '--' : '--:--:--');
+          const outDisp = row.outTime ? row.outTime : (isNoPunchStatus ? '--' : '--:--:--');
 
           let statusBadge = 'Present';
           if (row.status === 'OD') statusBadge = `<span class="remark-tag remark-tag-od">OD</span>`;
           else if (row.status === 'OD_HALF') statusBadge = `<span class="remark-tag remark-tag-od">OD ${row.duration}</span>`;
+          else if (row.status === 'COFF') statusBadge = `<span class="remark-tag remark-tag-coff">COFF</span>`;
           else if (row.status === 'CL') statusBadge = `<span class="remark-tag remark-tag-leave">Leave</span>`;
           else if (row.status === 'CL_HALF') statusBadge = `<span class="remark-tag remark-tag-leave">Leave ${row.duration}</span>`;
+          else if (row.status === 'A') statusBadge = `<span class="remark-tag remark-tag-neutral">Absent</span>`;
 
           const evalItem = previewEval.resultsMap.get(row.date);
           const remarksHtml = this.formatRemarkBadge(evalItem, row);
