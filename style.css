@@ -663,6 +663,31 @@ html, body {
   cursor: pointer;
 }
 
+.holidays-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-icon-edit {
+  background: transparent;
+  border: none;
+  color: var(--color-cyan);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  cursor: pointer;
+  font-size: calc(11px * var(--ui-font-scale));
+  font-weight: 600;
+  border-radius: 4px;
+  transition: opacity 0.15s ease;
+}
+
+.btn-icon-edit:hover {
+  opacity: 0.8;
+}
+
 .add-hol-row {
   display: flex;
   gap: 6px;

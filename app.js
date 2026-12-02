@@ -840,6 +840,7 @@
     constructor() {
       this.data = Storage.load();
       this.editingRecordId = null;
+      this.isEditingHolidays = false;
 
       this.initElements();
       this.bindEvents();
@@ -895,6 +896,8 @@
       this.btnAddHoliday = document.getElementById('btnAddHoliday');
       this.holidaysListContainer = document.getElementById('holidaysListContainer');
       this.btnOpenBulkHolidays = document.getElementById('btnOpenBulkHolidays');
+      this.btnToggleEditHolidays = document.getElementById('btnToggleEditHolidays');
+      this.addHolidayRow = document.getElementById('addHolidayRow');
 
       // Modals
       this.modalNameOnboarding = document.getElementById('modalNameOnboarding');
@@ -1095,6 +1098,13 @@
         this.renderAll();
         this.showToast('Holiday added');
       });
+
+      if (this.btnToggleEditHolidays) {
+        this.btnToggleEditHolidays.addEventListener('click', () => {
+          this.isEditingHolidays = !this.isEditingHolidays;
+          this.updateHolidayEditUI();
+        });
+      }
 
       this.btnOpenBulkHolidays.addEventListener('click', () => {
         this.bulkHolidaysText.value = this.data.holidays.map((h) => `${h.date}, ${h.name}`).join('\n');
@@ -1568,20 +1578,51 @@
       }
     }
 
+    updateHolidayEditUI() {
+      const editing = Boolean(this.isEditingHolidays);
+      if (this.btnOpenBulkHolidays) {
+        this.btnOpenBulkHolidays.style.display = editing ? 'inline-block' : 'none';
+      }
+      if (this.addHolidayRow) {
+        this.addHolidayRow.style.display = editing ? 'flex' : 'none';
+      }
+      if (this.btnToggleEditHolidays) {
+        if (editing) {
+          this.btnToggleEditHolidays.innerHTML = 'Done';
+          this.btnToggleEditHolidays.title = 'Done Editing Holidays';
+          this.btnToggleEditHolidays.setAttribute('aria-label', 'Done Editing Holidays');
+        } else {
+          this.btnToggleEditHolidays.innerHTML = `
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          `;
+          this.btnToggleEditHolidays.title = 'Edit Holidays';
+          this.btnToggleEditHolidays.setAttribute('aria-label', 'Edit Holidays');
+        }
+      }
+      this.renderHolidaysList();
+    }
+
     renderHolidaysList() {
       this.holidaysListContainer.innerHTML = '';
       this.data.holidays.forEach((hol) => {
         const row = document.createElement('div');
         row.className = 'hol-row';
-        row.innerHTML = `
-          <div><span class="hol-date">${hol.date}</span><span>${hol.name}</span></div>
-          <button style="background: none; border: none; color: #64748b; cursor: pointer;">✕</button>
-        `;
-        row.querySelector('button').addEventListener('click', () => {
-          this.data.holidays = this.data.holidays.filter((h) => h.date !== hol.date);
-          Storage.save(this.data);
-          this.renderAll();
-        });
+        if (this.isEditingHolidays) {
+          row.innerHTML = `
+            <div><span class="hol-date">${hol.date}</span><span>${hol.name}</span></div>
+            <button type="button" class="btn-del-holiday" style="background: none; border: none; color: #64748b; cursor: pointer;" aria-label="Delete holiday ${hol.name}">✕</button>
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            this.data.holidays = this.data.holidays.filter((h) => h.date !== hol.date);
+            Storage.save(this.data);
+            this.renderAll();
+          });
+        } else {
+          row.innerHTML = `<div><span class="hol-date">${hol.date}</span><span>${hol.name}</span></div>`;
+        }
         this.holidaysListContainer.appendChild(row);
       });
     }
