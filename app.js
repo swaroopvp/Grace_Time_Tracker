@@ -1392,7 +1392,7 @@
         return `<span class="remark-tag remark-tag-leave">Leave</span>`;
       }
       if (evalItem.tag === 'absent_full') {
-        return `<span class="remark-tag remark-tag-neutral">Absent</span>`;
+        return `<span class="remark-tag remark-tag-danger">Absent</span>`;
       }
 
       let badgePart = '';
@@ -2266,7 +2266,7 @@
           else if (row.status === 'COFF') statusBadge = `<span class="remark-tag remark-tag-coff">COFF</span>`;
           else if (row.status === 'CL') statusBadge = `<span class="remark-tag remark-tag-leave">Leave</span>`;
           else if (row.status === 'CL_HALF') statusBadge = `<span class="remark-tag remark-tag-leave">Leave ${row.duration}</span>`;
-          else if (row.status === 'A') statusBadge = `<span class="remark-tag remark-tag-neutral">Absent</span>`;
+          else if (row.status === 'A') statusBadge = `<span class="remark-tag remark-tag-danger">Absent</span>`;
 
           const evalItem = previewEval.resultsMap.get(row.date);
           const remarksHtml = this.formatRemarkBadge(evalItem, row);
