@@ -506,8 +506,8 @@ html, body {
 }
 
 .remark-tag-leave {
-  background: rgba(245, 158, 11, 0.15);
-  color: var(--color-amber);
+  background: rgba(167, 139, 250, 0.16);
+  color: #c4b5fd;
 }
 
 .remark-tag-danger {
