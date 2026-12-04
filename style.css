@@ -252,22 +252,69 @@ html, body {
   color: #ffffff;
 }
 
+.hold-reveal-target {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+
+.time-swap-slot {
+  display: grid;
+  align-items: center;
+}
+
+.time-swap-slot > .time-digits-row,
+.time-swap-slot > .time-hold-details {
+  grid-area: 1 / 1;
+  transition: opacity 0.16s ease, visibility 0.16s ease;
+}
+
+.time-swap-slot > .time-hold-details {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hold-reveal-target.holding .time-digits-row {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.hold-reveal-target.holding .time-hold-details {
+  opacity: 1;
+  visibility: visible;
+}
+
 .text-total-minutes {
   font-size: 21px;
   color: var(--text-muted);
   font-weight: 400;
-  margin-top: 14px;
+  margin-top: 0;
 }
 
 .text-used-summary {
   font-size: 13px;
   color: #64748b;
   font-weight: 500;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .days-section {
   margin-bottom: 28px;
+}
+
+.days-hold-details {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.16s ease, visibility 0.16s ease;
+}
+
+.hold-reveal-target.holding .days-hold-details {
+  opacity: 1;
+  visibility: visible;
 }
 
 .text-in {

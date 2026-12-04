@@ -12,7 +12,7 @@
 
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=202612044">
+  <link rel="stylesheet" href="style.css?v=202612045">
 
   <!-- SheetJS, PDF.js & Tesseract for Excel/CSV/PDF/OCR Parsing -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -43,43 +43,45 @@
 
         <!-- STATE B: Active Grace Time Balance Countdown -->
         <div id="heroCountdownState" class="hero-countdown-box">
-          <div class="need-section">
+          <div class="need-section hold-reveal-target" id="timeHoldTarget">
             <p class="text-you-need">You have</p>
 
-            <div class="time-digits-row">
-              <!-- Hours (Orange) -->
-              <div class="digit-box box-orange">
-                <span class="digit-val" id="valHours">5</span>
-                <span class="unit-letter">h</span>
-              </div>
+            <div class="time-swap-slot">
+              <div class="time-digits-row">
+                <!-- Hours (Orange) -->
+                <div class="digit-box box-orange">
+                  <span class="digit-val" id="valHours">5</span>
+                  <span class="unit-letter">h</span>
+                </div>
 
-              <!-- Minutes (Cyan) -->
-              <div class="digit-box box-cyan">
-                <span class="digit-val" id="valMinutes">00</span>
-                <span class="unit-letter">m</span>
-              </div>
+                <!-- Minutes (Cyan) -->
+                <div class="digit-box box-cyan">
+                  <span class="digit-val" id="valMinutes">00</span>
+                  <span class="unit-letter">m</span>
+                </div>
 
-              <!-- Seconds (White) -->
-              <div class="digit-box box-white">
-                <span class="digit-val" id="valSeconds">00</span>
-                <span class="unit-letter">s</span>
+                <!-- Seconds (White) -->
+                <div class="digit-box box-white">
+                  <span class="digit-val" id="valSeconds">00</span>
+                  <span class="unit-letter">s</span>
+                </div>
+              </div>
+              <div class="time-hold-details">
+                <p class="text-total-minutes" id="valTotalMinutes">~300 Minutes left</p>
+                <p class="text-used-summary" id="valUsedSummary">0m 00s used of 300m</p>
               </div>
             </div>
-
-            <p class="text-total-minutes" id="valTotalMinutes">(~300 Minutes left)</p>
-            <p class="text-used-summary" id="valUsedSummary">0m 00s used of 300m</p>
           </div>
 
-          <div class="days-section">
+          <div class="days-section hold-reveal-target" id="daysHoldTarget">
             <p class="text-in">For the next</p>
             <div class="days-number-row">
               <span class="text-days-val" id="valDaysRemaining">0</span>
               <span class="text-days-word" id="valDaysWord">Days</span>
             </div>
-          </div>
-
-          <div class="footer-target-section">
-            <p class="text-target-desc" id="valTargetDesc">Grace allowance for active cycle.</p>
+            <div class="footer-target-section days-hold-details">
+              <p class="text-target-desc" id="valTargetDesc">Grace allowance for active cycle.</p>
+            </div>
           </div>
         </div>
 
@@ -417,6 +419,6 @@
 
   </div>
 
-  <script src="app.js?v=202612044"></script>
+  <script src="app.js?v=202612045"></script>
 </body>
 </html>
