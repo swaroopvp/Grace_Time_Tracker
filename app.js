@@ -869,6 +869,7 @@
       this.valUsedSummary = document.getElementById('valUsedSummary');
       this.valDaysRemaining = document.getElementById('valDaysRemaining');
       this.valDaysWord = document.getElementById('valDaysWord');
+      this.valGracePerDay = document.getElementById('valGracePerDay');
       this.valTargetDesc = document.getElementById('valTargetDesc');
       this.btnSparkleAction = document.getElementById('btnSparkleAction');
       this.btnHomeUpload = document.getElementById('btnHomeUpload');
@@ -1393,6 +1394,14 @@
         this.valUsedSummary.textContent = `${TimeEngine.secToHumanMinSec(usedSec)} used of 300m`;
         this.valDaysRemaining.textContent = remainingWorkingDays;
         if (this.valDaysWord) this.valDaysWord.textContent = remainingWorkingDays === 1 ? 'Day' : 'Days';
+        if (this.valGracePerDay) {
+          if (remainingWorkingDays > 0) {
+            const perDayMins = Math.round(remainingSec / (60 * remainingWorkingDays));
+            this.valGracePerDay.textContent = `Has ~${perDayMins} ${perDayMins === 1 ? 'minute' : 'minutes'} / day`;
+          } else {
+            this.valGracePerDay.textContent = 'No working days left in period';
+          }
+        }
         this.valTargetDesc.textContent = `Grace time period: ${cycleRangeText}`;
       }
     }
