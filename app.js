@@ -1582,13 +1582,6 @@
       this.data.fontSize = size;
       Storage.save(this.data);
       this.applyFontSize(size);
-      const labelMap = {
-        small: 'Small',
-        default: 'Medium',
-        large: 'Large',
-        xlarge: 'Extra Large'
-      };
-      this.showToast(`Font size: ${labelMap[size] || size}`);
     }
 
     applyFontSize(size = 'default') {
