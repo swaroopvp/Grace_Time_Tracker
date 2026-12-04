@@ -1112,147 +1112,105 @@ html, body {
   max-height: 90vh;
 }
 
-.spark-cycle-banner {
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 10px;
+.modal-header-right {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  align-items: center;
+  gap: 10px;
 }
 
-.spark-cycle-banner-title {
-  font-size: calc(12px * var(--ui-font-scale));
-  font-weight: 700;
-  color: var(--color-cyan);
+.spark-cycle-range {
+  font-size: calc(11.5px * var(--ui-font-scale));
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.spark-cycle-banner-desc {
-  font-size: calc(11px * var(--ui-font-scale));
-  color: #cbd5e1;
-  line-height: 1.4;
+.spark-cycle-banner {
+  margin-bottom: 10px;
 }
 
 .spark-cycle-month-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .cycle-month-pill {
-  font-size: calc(10.5px * var(--ui-font-scale));
+  background: #12151e;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: calc(11.5px * var(--ui-font-scale));
+}
+
+.cycle-month-name {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.cycle-month-count {
   font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 6px;
 }
 
-.cycle-month-pill.imported {
-  background: rgba(16, 185, 129, 0.15);
+.cycle-month-pill.imported .cycle-month-count {
   color: #4ade80;
-  border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
-.cycle-month-pill.missing {
-  background: rgba(245, 158, 11, 0.14);
+.cycle-month-pill.missing .cycle-month-count {
   color: var(--color-amber);
-  border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
 .spark-upload-zone {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1.5px dashed rgba(255, 255, 255, 0.15);
-  border-radius: 12px;
-  padding: 18px 16px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
-  margin-bottom: 12px;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  gap: 8px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  transition: background 0.15s ease;
 }
 
 .spark-upload-zone.dragover {
-  border-color: var(--color-cyan);
-  background: rgba(56, 189, 248, 0.05);
-}
-
-.spark-upload-text-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.spark-upload-main-text {
-  font-size: calc(13px * var(--ui-font-scale));
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.spark-upload-sub-text {
-  font-size: calc(11px * var(--ui-font-scale));
-  color: var(--text-muted);
-  line-height: 1.4;
+  background: rgba(56, 189, 248, 0.06);
 }
 
 .spark-upload-btns-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   width: 100%;
 }
 
 .btn-spark-browse {
-  flex: 1;
+  width: 100%;
   background: #0284c7;
   color: #ffffff;
   border: none;
-  padding: 9px 8px;
-  border-radius: 8px;
-  font-size: calc(11.5px * var(--ui-font-scale));
+  padding: 11px 12px;
+  border-radius: 10px;
+  font-size: calc(12px * var(--ui-font-scale));
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .btn-spark-browse:hover {
   background: #0369a1;
 }
 
-.btn-spark-paste-img {
-  flex: 1;
-  background: #1e293b;
+.btn-spark-paste-img,
+.btn-spark-paste {
+  background: #12151e;
   border: 1px solid var(--border-subtle);
   color: #f1f5f9;
-  padding: 9px 8px;
-  border-radius: 8px;
-  font-size: calc(11.5px * var(--ui-font-scale));
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-}
-
-.btn-spark-paste-img:hover {
-  background: #2b394f;
-  border-color: rgba(255, 255, 255, 0.25);
-}
-
-.btn-spark-paste {
-  flex: 1;
-  background: #1e293b;
-  border: 1px solid var(--border-subtle);
-  color: #94a3b8;
-  padding: 9px 8px;
-  border-radius: 8px;
+  padding: 9px 10px;
+  border-radius: 9px;
   font-size: calc(11.5px * var(--ui-font-scale));
   font-weight: 500;
   cursor: pointer;
@@ -1262,9 +1220,10 @@ html, body {
   transition: all 0.15s ease;
 }
 
+.btn-spark-paste-img:hover,
 .btn-spark-paste:hover {
-  background: #2b394f;
-  color: #f1f5f9;
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .spark-paste-box {

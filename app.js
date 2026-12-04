@@ -932,8 +932,7 @@
       this.modalSparkImport = document.getElementById('modalSparkImport');
       this.btnCloseSparkImport = document.getElementById('btnCloseSparkImport');
       this.sparkCycleBanner = document.getElementById('sparkCycleBanner');
-      this.sparkCycleBannerTitle = document.getElementById('sparkCycleBannerTitle');
-      this.sparkCycleBannerDesc = document.getElementById('sparkCycleBannerDesc');
+      this.sparkCycleRangeLabel = document.getElementById('sparkCycleRangeLabel');
       this.sparkCycleMonthPills = document.getElementById('sparkCycleMonthPills');
       this.sparkDropZone = document.getElementById('sparkDropZone');
       this.btnBrowseSparkFile = document.getElementById('btnBrowseSparkFile');
@@ -1945,6 +1944,7 @@
       if (!this.sparkCycleBanner) return;
       const cycle = TimeEngine.getActiveCycle();
       if (!cycle.isTwoMonthPhase) {
+        if (this.sparkCycleRangeLabel) this.sparkCycleRangeLabel.style.display = 'none';
         this.sparkCycleBanner.style.display = 'none';
         return;
       }
@@ -1952,36 +1952,27 @@
       const startShort = TimeEngine.formatDateShort(cycle.cycleStart);
       const endShort = TimeEngine.formatDateShort(cycle.cycleEnd);
       const [prevMInfo, curMInfo] = cycle.allowedMonths;
-
-      const monthLabel = (ym) => {
-        const dt = new Date(ym.year, ym.month - 1, 1);
-        return dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const monthLabel = (ym) => new Date(ym.year, ym.month - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const countForMonth = (ym) => (this.data.records || []).filter((r) => {
+        const [y, m] = r.date.split('-').map(Number);
+        return y === ym.year && m === ym.month;
+      }).length;
+      const chipHtml = (ym, count) => {
+        const cls = count > 0 ? 'imported' : 'missing';
+        const dayWord = count === 1 ? 'day' : 'days';
+        return `<div class="cycle-month-pill ${cls}"><span class="cycle-month-name">${monthLabel(ym)}</span><span class="cycle-month-count">${count} ${dayWord}</span></div>`;
       };
 
-      const prevCount = (this.data.records || []).filter((r) => {
-        const [y, m] = r.date.split('-').map(Number);
-        return y === prevMInfo.year && m === prevMInfo.month;
-      }).length;
+      const prevCount = countForMonth(prevMInfo);
+      const curCount = countForMonth(curMInfo);
 
-      const curCount = (this.data.records || []).filter((r) => {
-        const [y, m] = r.date.split('-').map(Number);
-        return y === curMInfo.year && m === curMInfo.month;
-      }).length;
+      if (this.sparkCycleRangeLabel) {
+        this.sparkCycleRangeLabel.textContent = `${startShort} – ${endShort}`;
+        this.sparkCycleRangeLabel.style.display = 'inline';
+      }
 
-      this.sparkCycleBannerTitle.textContent = `Two-Month Cycle (${startShort} – ${endShort})`;
-      this.sparkCycleBannerDesc.textContent =
-        'Upload and merge two reports (previous month + current month). Importing one month keeps existing records from the other month intact.';
-
-      const prevPillClass = prevCount > 0 ? 'imported' : 'missing';
-      const curPillClass = curCount > 0 ? 'imported' : 'missing';
-      const prevText = prevCount > 0 ? `${monthLabel(prevMInfo)}: ${prevCount} day(s) imported` : `${monthLabel(prevMInfo)}: Not imported yet`;
-      const curText = curCount > 0 ? `${monthLabel(curMInfo)}: ${curCount} day(s) imported` : `${monthLabel(curMInfo)}: Not imported yet`;
-
-      this.sparkCycleMonthPills.innerHTML = `
-        <span class="cycle-month-pill ${prevPillClass}">${prevText}</span>
-        <span class="cycle-month-pill ${curPillClass}">${curText}</span>
-      `;
-      this.sparkCycleBanner.style.display = 'flex';
+      this.sparkCycleMonthPills.innerHTML = chipHtml(prevMInfo, prevCount) + chipHtml(curMInfo, curCount);
+      this.sparkCycleBanner.style.display = 'block';
     }
 
     openSparkImportModal() {
