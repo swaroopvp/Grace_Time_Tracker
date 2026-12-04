@@ -1140,6 +1140,7 @@
 
       if (this.btnBrowseSparkFile) {
         this.btnBrowseSparkFile.addEventListener('click', () => {
+          this.clearSparkStatus();
           if (this.inputSparkFile) {
             this.inputSparkFile.value = '';
             this.inputSparkFile.click();
@@ -1148,7 +1149,10 @@
       }
 
       if (this.btnPasteSparkImage) {
-        this.btnPasteSparkImage.addEventListener('click', () => this.pasteImageFromClipboard());
+        this.btnPasteSparkImage.addEventListener('click', () => {
+          this.clearSparkStatus();
+          this.pasteImageFromClipboard();
+        });
       }
 
       window.addEventListener('paste', (e) => {
@@ -1219,6 +1223,7 @@
 
       if (this.btnTogglePasteArea) {
         this.btnTogglePasteArea.addEventListener('click', () => {
+          this.clearSparkStatus();
           const isHidden = (this.sparkPasteBox.style.display === 'none' || !this.sparkPasteBox.style.display);
           this.sparkPasteBox.style.display = isHidden ? 'flex' : 'none';
           if (isHidden && this.sparkPasteText) this.sparkPasteText.focus();
@@ -1229,7 +1234,7 @@
         this.btnParsePastedText.addEventListener('click', () => {
           const text = this.sparkPasteText.value.trim();
           if (!text) {
-            this.showToast('Please paste table text first');
+            this.setSparkStatus('Please paste table text first', true);
             return;
           }
           this.processSparkText(text);
@@ -1930,11 +1935,23 @@
     // ==========================================================================
     // SPARK IMPORT & PREVIEW CONTROLLER
     // ==========================================================================
+    clearSparkStatus() {
+      if (this.sparkImportStatus) {
+        this.sparkImportStatus.style.display = 'none';
+        this.sparkImportStatus.classList.remove('spark-status-error');
+      }
+      this.hideToast();
+    }
+
     setSparkStatus(message, isError = false) {
-      if (!this.sparkImportStatus || !this.sparkStatusText) return;
-      this.sparkStatusText.textContent = message;
-      this.sparkImportStatus.classList.toggle('spark-status-error', isError);
-      this.sparkImportStatus.style.display = 'flex';
+      const modalOpen = Boolean(this.modalSparkImport && this.modalSparkImport.classList.contains('open'));
+      if (modalOpen && this.sparkImportStatus && this.sparkStatusText) {
+        this.sparkStatusText.textContent = message;
+        this.sparkImportStatus.classList.toggle('spark-status-error', isError);
+        this.sparkImportStatus.style.display = 'flex';
+        this.hideToast();
+        return;
+      }
       if (isError) {
         this.showToast(message);
       }
@@ -1960,7 +1977,7 @@
       const chipHtml = (ym, count) => {
         const cls = count > 0 ? 'imported' : 'missing';
         const dayWord = count === 1 ? 'day' : 'days';
-        return `<div class="cycle-month-pill ${cls}"><span class="cycle-month-name">${monthLabel(ym)}</span><span class="cycle-month-count">${count} ${dayWord}</span></div>`;
+        return `<div class="cycle-month-pill ${cls}"><span class="cycle-month-name">${monthLabel(ym)}</span><span class="cycle-month-status"><span class="cycle-month-fetched">Fetched</span> <span class="cycle-month-count">${count} ${dayWord}</span></span></div>`;
       };
 
       const prevCount = countForMonth(prevMInfo);
@@ -1978,10 +1995,7 @@
     openSparkImportModal() {
       if (!this.modalSparkImport) return;
       this.pendingSparkRows = [];
-      if (this.sparkImportStatus) {
-        this.sparkImportStatus.style.display = 'none';
-        this.sparkImportStatus.classList.remove('spark-status-error');
-      }
+      this.clearSparkStatus();
       this.sparkPreviewContainer.style.display = 'none';
       if (this.sparkPasteBox) this.sparkPasteBox.style.display = 'none';
       if (this.sparkPasteText) this.sparkPasteText.value = '';
@@ -1992,6 +2006,7 @@
     closeSparkImportModal() {
       if (!this.modalSparkImport) return;
       this.modalSparkImport.classList.remove('open');
+      this.clearSparkStatus();
       this.pendingSparkRows = [];
     }
 
@@ -2107,16 +2122,14 @@
             const file = new File([imageBlob], 'clipboard-screenshot.png', { type: imageBlob.type || 'image/png' });
             await this.processSparkFile(file);
           } else {
-            this.sparkImportStatus.style.display = 'none';
-            this.showToast('No image in clipboard. Press Ctrl+V to paste directly.');
+            this.setSparkStatus('No image in clipboard. Press Ctrl+V to paste directly.', true);
           }
         } catch (err) {
           console.warn('Clipboard read error:', err);
-          this.sparkImportStatus.style.display = 'none';
-          this.showToast('Clipboard access restricted. Press Ctrl+V to paste image directly.');
+          this.setSparkStatus('Clipboard access restricted. Press Ctrl+V to paste image directly.', true);
         }
       } else {
-        this.showToast('Please press Ctrl+V to paste your copied image.');
+        this.setSparkStatus('Please press Ctrl+V to paste your copied image.', true);
       }
     }
 
@@ -2351,6 +2364,12 @@
       this.toastNotification.classList.add('show');
       clearTimeout(this._t);
       this._t = setTimeout(() => this.toastNotification.classList.remove('show'), 3200);
+    }
+
+    hideToast() {
+      if (!this.toastNotification) return;
+      clearTimeout(this._t);
+      this.toastNotification.classList.remove('show');
     }
   }
 

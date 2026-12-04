@@ -1144,17 +1144,22 @@ html, body {
   background: #12151e;
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
-  padding: 9px 12px;
+  padding: 9px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: calc(11.5px * var(--ui-font-scale));
+  gap: 6px;
+  font-size: calc(11px * var(--ui-font-scale));
 }
 
-.cycle-month-name {
+.cycle-month-name,
+.cycle-month-fetched {
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.cycle-month-status {
+  white-space: nowrap;
 }
 
 .cycle-month-count {
