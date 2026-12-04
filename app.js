@@ -860,7 +860,6 @@
       this.heroExhaustedState = document.getElementById('heroExhaustedState');
       this.exhaustedCycleInfo = document.getElementById('exhaustedCycleInfo');
       this.valExhaustedUsedSummary = document.getElementById('valExhaustedUsedSummary');
-      this.btnExhaustedAdd = document.getElementById('btnExhaustedAdd');
 
       this.heroCountdownState = document.getElementById('heroCountdownState');
       this.valHours = document.getElementById('valHours');
@@ -872,6 +871,7 @@
       this.valDaysWord = document.getElementById('valDaysWord');
       this.valTargetDesc = document.getElementById('valTargetDesc');
       this.btnSparkleAction = document.getElementById('btnSparkleAction');
+      this.btnHomeUpload = document.getElementById('btnHomeUpload');
 
       // Navigation
       this.navButtons = document.querySelectorAll('.nav-btn');
@@ -975,7 +975,6 @@
         this.openPunchModal(todayStr, null, false);
       };
       this.btnSparkleAction.addEventListener('click', openPunch);
-      if (this.btnExhaustedAdd) this.btnExhaustedAdd.addEventListener('click', openPunch);
       this.btnLogNewPunch.addEventListener('click', openPunch);
 
       const updatePreview = () => this.updatePunchPreview();
@@ -1133,6 +1132,9 @@
       });
 
       // SPARK Import Triggers
+      if (this.btnHomeUpload) {
+        this.btnHomeUpload.addEventListener('click', () => this.openSparkImportModal());
+      }
       if (this.btnSparkImageUpload) {
         this.btnSparkImageUpload.addEventListener('click', () => this.openSparkImportModal());
       }

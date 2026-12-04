@@ -82,6 +82,7 @@ html, body {
   width: 100%;
   max-width: 440px;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
   background-color: var(--bg-dark);
   position: relative;
@@ -92,16 +93,22 @@ html, body {
 
 @media (min-width: 768px) {
   body {
-    padding: 20px 0;
+    padding: 20px 0 0 0;
     display: flex;
     justify-content: center;
     align-items: flex-start;
   }
   .app-container {
-    border-radius: 28px;
-    min-height: 94vh;
+    border-radius: 28px 28px 0 0;
+    min-height: calc(100vh - 20px);
+    min-height: calc(100dvh - 20px);
     border: 1px solid var(--border-subtle);
+    border-bottom: none;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  }
+  .bottom-nav {
+    border-left: 1px solid var(--border-subtle);
+    border-right: 1px solid var(--border-subtle);
   }
 }
 
@@ -112,14 +119,32 @@ html, body {
 .view-panel.active {
   display: block;
 }
+#viewHome.active {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
 
 /* ==========================================================================
    PURE MINIMALIST WELCOME SCREEN (Home Tab - Fixed Hero Scale)
    ========================================================================== */
 .minimal-welcome-container {
-  padding: 44px 28px 24px 28px;
+  flex: 1;
+  padding: 44px 28px 0 28px;
   display: flex;
   flex-direction: column;
+}
+
+.home-mode-dock {
+  margin: auto -10px 0 -10px;
+  padding-top: 16px;
+}
+
+.home-quick-add-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
 }
 
 .greeting-section {
@@ -289,8 +314,8 @@ html, body {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text-muted);
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: flex;
   align-items: center;
