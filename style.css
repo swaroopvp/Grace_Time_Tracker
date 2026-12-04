@@ -441,6 +441,11 @@ html, body {
   white-space: nowrap;
 }
 
+.minimal-table:not(.spark-table) th:nth-child(n+3),
+.minimal-table:not(.spark-table) td:nth-child(n+3) {
+  text-align: center;
+}
+
 .cell-date {
   font-weight: 600;
   color: #e2e8f0;
