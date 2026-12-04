@@ -289,7 +289,7 @@ html, body {
 
 .text-total-minutes {
   font-size: 21px;
-  color: var(--text-muted);
+  color: #cbd5e1;
   font-weight: 400;
   margin-top: 0;
 }
